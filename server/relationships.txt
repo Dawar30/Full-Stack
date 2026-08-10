@@ -1,0 +1,5 @@
+User ── uploads ──▶ Notes
+User ── likes ──▶ Notes
+User ── bookmarks ──▶ Notes
+Note ── has ──▶ Comments
+Note ── has ──▶ Reports
