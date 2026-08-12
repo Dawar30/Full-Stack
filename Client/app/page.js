@@ -137,7 +137,7 @@ export default function Home() {
             viewport={{ once: true }}
             className="card p-8 text-center"
           >
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gradient-pink to-gradient-purple mb-4">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-linear-to-br from-gradient-pink to-gradient-purple mb-4">
               <FileText className="w-8 h-8 text-white" />
             </div>
             <h3 className="text-4xl font-bold text-foreground mb-2">{totalNotes}+</h3>
@@ -151,7 +151,7 @@ export default function Home() {
             transition={{ delay: 0.1 }}
             className="card p-8 text-center"
           >
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gradient-green to-gradient-yellow mb-4">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-linear-to-br from-gradient-green to-gradient-yellow mb-4">
               <Users className="w-8 h-8 text-white" />
             </div>
             <h3 className="text-4xl font-bold text-foreground mb-2">{totalLikes}+</h3>

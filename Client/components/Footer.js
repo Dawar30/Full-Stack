@@ -12,7 +12,7 @@ export default function Footer() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
                     {/* Brand Section */}
                     <div className="col-span-1 md:col-span-1">
-                        <h3 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary-blue to-gradient-purple mb-4">
+                        <h3 className="text-2xl font-bold bg-clip-text text-transparent bg-linear-to-r from-primary-blue to-gradient-purple mb-4">
                             NoteShare
                         </h3>
                         <p className="text-sm text-foreground-muted mb-4">
