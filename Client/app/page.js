@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import NoteCard from "@/components/NoteCard";
-import GradientBlob from "@/components/GradientBlob";
 import Footer from "@/components/Footer";
 import api from "@/lib/axios";
-import { motion } from "framer-motion";
-import { Loader2, FileText, Users, Download, ArrowRight } from "lucide-react";
+import { Loader2, FileText, Users, Download, ArrowRight, Search, Upload } from "lucide-react";
 
 export default function Home() {
   const [notes, setNotes] = useState([]);
@@ -20,7 +19,7 @@ export default function Home() {
       setSearchLoading(true);
       const url = search ? `/note?search=${encodeURIComponent(search)}` : "/note";
       const res = await api.get(url);
-      setNotes(res.data.notes);
+      setNotes(res.data.notes || []);
     } catch (err) {
       console.error("Failed to fetch notes", err);
     } finally {
@@ -30,86 +29,68 @@ export default function Home() {
   };
 
   useEffect(() => {
-    fetchNotes();
+    const params = new URLSearchParams(window.location.search);
+    const initialSearch = params.get("search") || "";
+    if (initialSearch) {
+      setSearchQuery(initialSearch);
+    }
+    fetchNotes(initialSearch);
   }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      fetchNotes(searchQuery.trim());
-    } else {
-      fetchNotes();
-    }
+    fetchNotes(searchQuery.trim());
   };
 
-  // Calculate stats
   const totalNotes = notes.length;
-  const totalDownloads = notes.reduce((sum, note) => sum + note.downloads, 0);
-  const totalLikes = notes.reduce((sum, note) => sum + note.likes.length, 0);
+  const totalDownloads = notes.reduce((sum, note) => sum + (note.downloads || 0), 0);
+  const totalLikes = notes.reduce((sum, note) => sum + (note.likes?.length || 0), 0);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar onSearch={(query) => {
-        setSearchQuery(query);
-        fetchNotes(query);
-      }} />
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <Navbar
+        onSearch={(query) => {
+          setSearchQuery(query);
+          fetchNotes(query);
+        }}
+      />
 
-      {/* Hero Section with Purple Background */}
-      <section className="hero-section relative pt-32 pb-24 px-6 overflow-hidden">
-        {/* Gradient Blobs */}
-        <GradientBlob
-          variant="pink-purple"
-          size={400}
-          position={{ top: "-10%", right: "-5%" }}
-        />
-        <GradientBlob
-          variant="yellow-green"
-          size={350}
-          position={{ bottom: "-15%", left: "-10%" }}
-        />
-        <GradientBlob
-          variant="orange"
-          size={250}
-          position={{ top: "30%", left: "10%" }}
-        />
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="pt-32 pb-14 px-4 sm:px-6">
+          <div className="container mx-auto max-w-4xl text-center">
+            <span className="badge mb-5 px-3.5 py-1.5 text-xs">
+              Academic Notes Community
+            </span>
 
-        <div className="container mx-auto text-center max-w-4xl relative z-10">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 text-white leading-tight"
-          >
-            Grow smarter together
-          </motion.h1>
+            <h1 className="neu-heading-hero font-extrabold tracking-tight text-foreground mb-5">
+              Grow smarter <span className="text-accent">together</span>
+            </h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-lg md:text-xl text-white/90 mb-10 max-w-2xl mx-auto"
-          >
-            Share and discover high-quality verified notes from top students across universities. Download, learn, and contribute to the community.
-          </motion.p>
+            <p className="text-base sm:text-lg text-foreground-muted mb-10 max-w-2xl mx-auto leading-relaxed">
+              Share and discover high-quality verified study notes from students across universities. Search, download, and contribute in one calm workspace.
+            </p>
 
-          {/* Search Bar */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="max-w-2xl mx-auto"
-          >
-            <form onSubmit={handleSearch} className="bg-white rounded-xl shadow-xl p-2 flex flex-col md:flex-row gap-2">
-              <input
-                type="text"
-                placeholder="Search for notes..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="input-field flex-1 border-0 focus:shadow-none"
-              />
+            {/* Inset Search Bar */}
+            <form
+              onSubmit={handleSearch}
+              className="neu-card p-2 sm:p-2.5 max-w-2xl mx-auto flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
+            >
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-5 h-5 text-foreground-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  aria-label="Search for notes by title or subject"
+                  placeholder="Search notes by title, subject, or university..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="input-field !pl-12 !py-3"
+                />
+              </div>
               <button
                 type="submit"
                 disabled={searchLoading}
-                className="btn-primary whitespace-nowrap flex items-center gap-2 justify-center disabled:opacity-50"
+                className="btn-primary !py-3 !px-6 min-h-[44px] whitespace-nowrap"
               >
                 {searchLoading ? (
                   <>
@@ -124,97 +105,98 @@ export default function Home() {
                 )}
               </button>
             </form>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Statistics Section */}
-      <section className="container mx-auto px-6 -mt-16 relative z-20 mb-20">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="card p-8 text-center"
-          >
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-linear-to-br from-gradient-pink to-gradient-purple mb-4">
-              <FileText className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="text-4xl font-bold text-foreground mb-2">{totalNotes}+</h3>
-            <p className="text-foreground-muted font-medium">Study Documents</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="card p-8 text-center"
-          >
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-linear-to-br from-gradient-green to-gradient-yellow mb-4">
-              <Users className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="text-4xl font-bold text-foreground mb-2">{totalLikes}+</h3>
-            <p className="text-foreground-muted font-medium">Students Helped</p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="card p-8 text-center"
-          >
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl gradient-blue mb-4">
-              <Download className="w-8 h-8 text-white" />
-            </div>
-            <h3 className="text-4xl font-bold text-foreground mb-2">{totalDownloads}+</h3>
-            <p className="text-foreground-muted font-medium">Downloads</p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Mission Section */}
-      <section className="container mx-auto px-6 mb-20">
-        <div className="card p-12 text-center max-w-4xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            Prepare your notes for studying
-          </h2>
-          <p className="text-lg text-foreground-muted max-w-2xl mx-auto">
-            Upload and organize your study materials with ease. Join thousands of students sharing knowledge and helping each other succeed.
-          </p>
-        </div>
-      </section>
-
-      {/* Notes Grid */}
-      <section className="container mx-auto px-6 pb-20">
-        <div className="flex items-center justify-between mb-10">
-          <div>
-            <h2 className="text-3xl font-bold text-foreground mb-2">Recent Notes</h2>
-            <p className="text-foreground-muted">Discover the latest study materials from our community</p>
           </div>
-        </div>
+        </section>
 
-        {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="w-10 h-10 animate-spin text-primary-blue" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {notes.length > 0 ? (
-              notes.map((note) => <NoteCard key={note._id} note={note} />)
-            ) : (
-              <div className="col-span-full text-center py-20">
-                <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-background-light mb-4">
-                  <FileText className="w-10 h-10 text-foreground-muted" />
-                </div>
-                <h3 className="text-xl font-semibold text-foreground mb-2">No notes found</h3>
-                <p className="text-foreground-muted">Be the first to upload and share your knowledge!</p>
+        {/* Statistics Section */}
+        <section className="container max-w-7xl mx-auto px-4 sm:px-6 mb-14 sm:mb-16">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6 max-w-5xl mx-auto">
+            <div className="neu-card p-5 lg:p-6 flex items-center gap-4">
+              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl neu-inset flex items-center justify-center text-accent shrink-0">
+                <FileText className="w-5 h-5 lg:w-6 lg:h-6" />
               </div>
-            )}
+              <div className="min-w-0">
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground leading-none mb-1">{totalNotes}+</h3>
+                <p className="text-xs sm:text-sm text-foreground-muted font-medium">Study Documents</p>
+              </div>
+            </div>
+
+            <div className="neu-card p-5 lg:p-6 flex items-center gap-4">
+              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl neu-inset flex items-center justify-center text-accent shrink-0">
+                <Users className="w-5 h-5 lg:w-6 lg:h-6" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground leading-none mb-1">{totalLikes}+</h3>
+                <p className="text-xs sm:text-sm text-foreground-muted font-medium">Students Helped</p>
+              </div>
+            </div>
+
+            <div className="neu-card p-5 lg:p-6 flex items-center gap-4">
+              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl neu-inset flex items-center justify-center text-accent shrink-0">
+                <Download className="w-5 h-5 lg:w-6 lg:h-6" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-2xl lg:text-3xl font-bold text-foreground leading-none mb-1">{totalDownloads}+</h3>
+                <p className="text-xs sm:text-sm text-foreground-muted font-medium">Downloads</p>
+              </div>
+            </div>
           </div>
-        )}
-      </section>
+        </section>
+
+        {/* Notes Grid */}
+        <section className="container max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 className="neu-heading-section font-bold text-foreground mb-1.5">Recent Notes</h2>
+              <p className="text-sm sm:text-base text-foreground-muted">
+                Discover the latest study materials shared by our community
+              </p>
+            </div>
+            <Link href="/upload" className="neu-btn !py-2.5 !px-4 !text-sm min-h-[44px] self-start sm:self-auto">
+              <Upload className="w-4 h-4 text-accent" />
+              Share Your Notes
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <div className="neu-surface-sm p-4 rounded-2xl">
+                <Loader2 className="w-8 h-8 animate-spin text-accent" />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {notes.length > 0 ? (
+                notes.map((note) => <NoteCard key={note._id} note={note} />)
+              ) : (
+                <div className="col-span-full neu-card p-12 text-center max-w-lg mx-auto">
+                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl neu-inset mb-4 text-foreground-muted">
+                    <FileText className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">No notes found</h3>
+                  <p className="text-sm text-foreground-muted mb-6">
+                    {searchQuery
+                      ? "Try adjusting your search keywords or clear the filter."
+                      : "Be the first to upload and share your knowledge!"}
+                  </p>
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        fetchNotes("");
+                      }}
+                      className="neu-btn !text-sm"
+                    >
+                      Clear Search
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
 
       <Footer />
     </div>

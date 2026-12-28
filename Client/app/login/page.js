@@ -3,10 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Loader2, ArrowRight } from "lucide-react";
+import { Loader2, ArrowRight, BookOpen, Mail, Lock } from "lucide-react";
 import api from "@/lib/axios";
-import GradientBlob from "@/components/GradientBlob";
 
 export default function Login() {
     const router = useRouter();
@@ -31,9 +29,8 @@ export default function Login() {
             localStorage.setItem("token", res.data.token);
             localStorage.setItem("user", JSON.stringify(res.data.user));
 
-            // Redirect based on role
             if (res.data.user.role === "admin") {
-                router.push("/admin"); // Todo: Implement admin
+                router.push("/admin");
             } else {
                 router.push("/");
             }
@@ -45,78 +42,97 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-background-light">
-            {/* Background Gradients */}
-            <GradientBlob variant="pink-purple" size={400} position={{ top: "-10%", left: "-10%" }} />
-            <GradientBlob variant="yellow-green" size={350} position={{ bottom: "-10%", right: "-10%" }} />
+        <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-10">
+            <Link href="/" className="flex items-center gap-2.5 mb-8 group">
+                <span className="w-10 h-10 rounded-xl neu-surface-sm flex items-center justify-center text-accent group-hover:scale-[1.03] transition-transform">
+                    <BookOpen className="w-5 h-5" />
+                </span>
+                <span className="text-xl font-bold tracking-tight text-foreground">
+                    Note<span className="text-accent">Share</span>
+                </span>
+            </Link>
 
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="w-full max-w-md p-8 glass rounded-2xl shadow-2xl z-10 mx-4"
-            >
+            <div className="w-full max-w-md neu-card p-6 sm:p-9">
                 <div className="text-center mb-8">
-                    <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary-blue to-gradient-purple mb-2">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
                         Welcome Back
                     </h1>
-                    <p className="text-foreground-muted">Sign in to continue sharing notes</p>
+                    <p className="text-sm text-foreground-muted">
+                        Sign in to continue sharing and downloading notes
+                    </p>
                 </div>
 
                 {error && (
-                    <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 text-sm text-center">
+                    <div
+                        role="alert"
+                        className="mb-6 p-3.5 rounded-xl neu-inset text-[var(--status-danger)] text-sm text-center font-medium break-anywhere"
+                    >
                         {error}
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-5">
                     <div>
-                        <label className="block text-sm font-medium mb-2 text-foreground/80">Email Address</label>
-                        <input
-                            type="email"
-                            name="email"
-                            required
-                            className="input-field"
-                            placeholder="student@university.edu"
-                            value={formData.email}
-                            onChange={handleChange}
-                        />
+                        <label htmlFor="login-email" className="block text-sm font-semibold mb-2 text-foreground">
+                            Email Address
+                        </label>
+                        <div className="relative">
+                            <Mail className="w-4 h-4 text-foreground-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                id="login-email"
+                                type="email"
+                                name="email"
+                                required
+                                className="input-field !pl-10"
+                                placeholder="student@university.edu"
+                                value={formData.email}
+                                onChange={handleChange}
+                            />
+                        </div>
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium mb-2 text-foreground/80">Password</label>
-                        <input
-                            type="password"
-                            name="password"
-                            required
-                            className="w-full px-4 py-3 rounded-xl bg-secondary/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/50"
-                            placeholder="••••••••"
-                            value={formData.password}
-                            onChange={handleChange}
-                        />
+                        <label htmlFor="login-password" className="block text-sm font-semibold mb-2 text-foreground">
+                            Password
+                        </label>
+                        <div className="relative">
+                            <Lock className="w-4 h-4 text-foreground-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                id="login-password"
+                                type="password"
+                                name="password"
+                                required
+                                className="input-field !pl-10"
+                                placeholder="••••••••"
+                                value={formData.password}
+                                onChange={handleChange}
+                            />
+                        </div>
                     </div>
 
                     <button
                         type="submit"
                         disabled={loading}
-                        className="btn-primary w-full py-3.5 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-primary w-full !py-3 min-h-[44px] mt-2"
                     >
                         {loading ? (
                             <Loader2 className="w-5 h-5 animate-spin" />
                         ) : (
                             <>
-                                Sign In <ArrowRight className="w-4 h-4" />
+                                Sign In
+                                <ArrowRight className="w-4 h-4" />
                             </>
                         )}
                     </button>
                 </form>
 
-                <p className="mt-8 text-center text-foreground-muted text-sm">
+                <p className="mt-7 text-center text-foreground-muted text-sm">
                     Don&apos;t have an account?{" "}
-                    <Link href="/register" className="text-primary-blue hover:text-gradient-purple font-semibold transition-colors">
+                    <Link href="/register" className="text-accent hover:text-accent-hover font-semibold transition-colors">
                         Register now
                     </Link>
                 </p>
-            </motion.div>
+            </div>
         </div>
     );
 }

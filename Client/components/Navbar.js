@@ -1,117 +1,228 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { Search, LogOut, User, Plus, Menu, X } from "lucide-react";
+import { useRouter, usePathname } from "next/navigation";
+import { Search, LogOut, Plus, Menu, X, BookOpen, LayoutDashboard, ChevronDown, User } from "lucide-react";
 
 export default function Navbar({ onSearch }) {
     const router = useRouter();
+    const pathname = usePathname();
     const [user, setUser] = useState(null);
     const [isScrolled, setIsScrolled] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const userMenuRef = useRef(null);
 
     useEffect(() => {
-        // Check auth state
         const storedUser = localStorage.getItem("user");
         if (storedUser) {
-            setUser(JSON.parse(storedUser));
+            try {
+                setUser(JSON.parse(storedUser));
+            } catch {
+                localStorage.removeItem("user");
+            }
         }
 
-        // Scroll handler for shadow effect
         const handleScroll = () => {
-            setIsScrolled(window.scrollY > 20);
+            setIsScrolled(window.scrollY > 12);
         };
-        window.addEventListener("scroll", handleScroll);
+        window.addEventListener("scroll", handleScroll, { passive: true });
         return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+                setUserMenuOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     const handleLogout = () => {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
         setUser(null);
+        setUserMenuOpen(false);
+        setMobileMenuOpen(false);
         router.push("/login");
     };
 
-    const handleSearch = (e) => {
-        if (e.key === "Enter" && onSearch) {
-            onSearch(searchQuery);
+    const submitSearch = (query) => {
+        if (onSearch) {
+            onSearch(query);
+        } else {
+            router.push(query.trim() ? `/?search=${encodeURIComponent(query.trim())}` : "/");
         }
     };
 
+    const handleSearchKeyDown = (e) => {
+        if (e.key === "Enter") {
+            submitSearch(searchQuery);
+        }
+    };
+
+    const isActive = (path) => pathname === path;
+
     return (
-        <motion.nav
-            initial={{ y: -100 }}
-            animate={{ y: 0 }}
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
-                    ? "bg-white/95 backdrop-blur-md shadow-md py-3"
-                    : "bg-white/80 backdrop-blur-sm py-4"
-                }`}
+        <nav
+            className={`fixed top-0 left-0 right-0 z-50 bg-background transition-all duration-200 ${
+                isScrolled
+                    ? "py-3 shadow-[0_6px_16px_#C5CCD6] border-b border-white/50"
+                    : "py-4 border-b border-border"
+            }`}
         >
-            <div className="container mx-auto px-6 flex items-center justify-between">
-                {/* Logo */}
+            <div className="container max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 lg:gap-4">
+                {/* Brand */}
                 <Link
                     href="/"
-                    className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary-blue to-gradient-purple hover:opacity-80 transition-opacity"
+                    className="flex items-center gap-2.5 shrink-0 group"
                 >
-                    NoteShare
+                    <span className="w-10 h-10 rounded-xl neu-surface-sm flex items-center justify-center text-accent group-hover:scale-[1.03] transition-transform">
+                        <BookOpen className="w-5 h-5" />
+                    </span>
+                    <span className="text-xl font-bold tracking-tight text-foreground">
+                        Note<span className="text-accent">Share</span>
+                    </span>
                 </Link>
 
-                {/* Desktop Actions */}
-                <div className="hidden md:flex items-center gap-6">
-                    <div className="relative group">
-                        <Search className="w-5 h-5 text-foreground-muted absolute left-4 top-1/2 -translate-y-1/2 group-hover:text-primary-blue transition-colors" />
+                {/* Desktop Search & Nav */}
+                <div className="hidden md:flex items-center gap-2.5 lg:gap-4 flex-1 justify-end min-w-0">
+                    {/* Inset Search Field */}
+                    <div className="relative w-44 lg:w-64 xl:w-72 shrink-0">
+                        <Search className="w-4 h-4 text-foreground-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
+                            aria-label="Search notes"
                             placeholder="Search notes..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={handleSearch}
-                            className="pl-12 pr-4 py-2.5 rounded-full bg-background-light border border-transparent focus:border-primary-blue focus:bg-white outline-none transition-all w-72 text-sm"
+                            onKeyDown={handleSearchKeyDown}
+                            className="input-field !pl-10 !py-2 !rounded-xl text-sm"
                         />
                     </div>
 
-                    {user ? (
-                        <>
-                            {user.role === "student" && (
-                                <Link href="/upload">
-                                    <button className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-purple/10 text-gradient-purple hover:bg-gradient-purple/20 transition-all font-semibold text-sm">
-                                        <Plus className="w-4 h-4" /> Upload
-                                    </button>
-                                </Link>
-                            )}
-                            {user.role === "admin" && (
-                                <Link href="/admin">
-                                    <button className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-orange/10 text-gradient-orange hover:bg-gradient-orange/20 transition-all font-semibold text-sm">
-                                        Dashboard
-                                    </button>
-                                </Link>
-                            )}
+                    {/* Nav Links */}
+                    <div className="flex items-center gap-2">
+                        <Link
+                            href="/"
+                            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
+                                isActive("/")
+                                    ? "neu-inset text-accent"
+                                    : "text-foreground-muted hover:text-foreground"
+                            }`}
+                        >
+                            Browse
+                        </Link>
 
-                            <div className="flex items-center gap-4 pl-4 border-l border-border">
-                                <span className="text-sm font-semibold text-foreground">{user.name}</span>
-                                <button
-                                    onClick={handleLogout}
-                                    className="p-2 rounded-full hover:bg-red-50 text-foreground-muted hover:text-red-500 transition-colors"
-                                    title="Logout"
+                        {user?.role === "student" && (
+                            <Link
+                                href="/upload"
+                                className={`px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-all duration-200 ${
+                                    isActive("/upload")
+                                        ? "neu-inset text-accent"
+                                        : "neu-btn !py-2 !px-4 !text-sm"
+                                }`}
+                            >
+                                <Plus className="w-4 h-4" />
+                                Upload
+                            </Link>
+                        )}
+
+                        {user?.role === "admin" && (
+                            <Link
+                                href="/admin"
+                                className={`px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-all duration-200 ${
+                                    isActive("/admin")
+                                        ? "neu-inset text-accent"
+                                        : "neu-btn !py-2 !px-4 !text-sm"
+                                }`}
+                            >
+                                <LayoutDashboard className="w-4 h-4" />
+                                Dashboard
+                            </Link>
+                        )}
+                    </div>
+
+                    {/* Auth / User Dropdown */}
+                    {user ? (
+                        <div className="relative" ref={userMenuRef}>
+                            <button
+                                type="button"
+                                onClick={() => setUserMenuOpen((prev) => !prev)}
+                                aria-expanded={userMenuOpen}
+                                aria-haspopup="menu"
+                                className="neu-btn !py-2 !px-3.5 !text-sm flex items-center gap-2"
+                            >
+                                <span className="w-6 h-6 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
+                                    <User className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="max-w-[120px] truncate text-foreground">
+                                    {user.name}
+                                </span>
+                                <ChevronDown className={`w-4 h-4 text-foreground-muted transition-transform duration-200 ${userMenuOpen ? "rotate-180" : ""}`} />
+                            </button>
+
+                            {userMenuOpen && (
+                                <div
+                                    role="menu"
+                                    className="neu-modal absolute right-0 mt-2.5 w-52 max-w-[calc(100vw-2rem)] p-2 z-50"
                                 >
-                                    <LogOut className="w-5 h-5" />
-                                </button>
-                            </div>
-                        </>
+                                    <div className="px-3 py-2 border-b border-border mb-1.5">
+                                        <p className="text-sm font-semibold text-foreground truncate">{user.name}</p>
+                                        <p className="text-xs text-foreground-muted capitalize">{user.role} account</p>
+                                    </div>
+
+                                    {user.role === "student" && (
+                                        <Link
+                                            href="/upload"
+                                            onClick={() => setUserMenuOpen(false)}
+                                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-foreground hover:text-accent hover:bg-white/40 transition-colors"
+                                            role="menuitem"
+                                        >
+                                            <Plus className="w-4 h-4" />
+                                            Upload Note
+                                        </Link>
+                                    )}
+
+                                    {user.role === "admin" && (
+                                        <Link
+                                            href="/admin"
+                                            onClick={() => setUserMenuOpen(false)}
+                                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-foreground hover:text-accent hover:bg-white/40 transition-colors"
+                                            role="menuitem"
+                                        >
+                                            <LayoutDashboard className="w-4 h-4" />
+                                            Admin Dashboard
+                                        </Link>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        onClick={handleLogout}
+                                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors text-left mt-0.5 cursor-pointer"
+                                        role="menuitem"
+                                    >
+                                        <LogOut className="w-4 h-4" />
+                                        Sign Out
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     ) : (
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3">
                             <Link
                                 href="/login"
-                                className="text-foreground-muted hover:text-foreground transition-colors font-semibold text-sm"
+                                className={`neu-btn !py-2 !px-4 !text-sm ${isActive("/login") ? "neu-btn-active" : ""}`}
                             >
                                 Log In
                             </Link>
                             <Link
                                 href="/register"
-                                className="px-6 py-2.5 rounded-full btn-primary text-sm"
+                                className="btn-primary !py-2 !px-5 !text-sm"
                             >
                                 Sign Up
                             </Link>
@@ -121,61 +232,104 @@ export default function Navbar({ onSearch }) {
 
                 {/* Mobile Toggle */}
                 <button
-                    className="md:hidden p-2 text-foreground hover:text-primary-blue transition-colors"
-                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                    type="button"
+                    aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+                    aria-expanded={mobileMenuOpen}
+                    className="md:hidden neu-icon-btn w-11 h-11 shrink-0"
+                    onClick={() => setMobileMenuOpen((prev) => !prev)}
                 >
-                    {mobileMenuOpen ? <X /> : <Menu />}
+                    {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
                 </button>
             </div>
 
             {/* Mobile Menu */}
             {mobileMenuOpen && (
-                <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="md:hidden absolute top-full left-0 right-0 bg-white border-t border-border p-6 flex flex-col gap-4 shadow-xl"
-                >
-                    {/* Mobile Search */}
+                <div className="md:hidden absolute top-full left-0 right-0 bg-background border-t border-border shadow-[0_12px_24px_#C5CCD6] p-4 sm:p-5 flex flex-col gap-3.5 max-h-[calc(100dvh-72px)] overflow-y-auto">
                     <div className="relative">
-                        <Search className="w-5 h-5 text-foreground-muted absolute left-4 top-1/2 -translate-y-1/2" />
+                        <Search className="w-4 h-4 text-foreground-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
+                            aria-label="Search notes"
                             placeholder="Search notes..."
-                            className="w-full pl-12 pr-4 py-2.5 rounded-full bg-background-light border border-transparent focus:border-primary-blue outline-none transition-all text-sm"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    submitSearch(searchQuery);
+                                    setMobileMenuOpen(false);
+                                }
+                            }}
+                            className="input-field !pl-10 !py-2.5 text-sm"
                         />
                     </div>
 
+                    <Link
+                        href="/"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`px-4 py-2.5 rounded-xl text-sm font-semibold ${
+                            isActive("/") ? "neu-inset text-accent" : "neu-btn justify-start"
+                        }`}
+                    >
+                        Browse Notes
+                    </Link>
+
                     {user ? (
                         <>
-                            <div className="flex items-center justify-between pb-4 border-b border-border">
-                                <span className="font-semibold">{user.name}</span>
-                                <button onClick={handleLogout} className="text-red-500 text-sm font-semibold">
+                            <div className="flex items-center justify-between px-4 py-3 neu-inset rounded-xl">
+                                <div>
+                                    <p className="text-sm font-semibold text-foreground">{user.name}</p>
+                                    <p className="text-xs text-foreground-muted capitalize">{user.role}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleLogout}
+                                    className="text-[var(--status-danger)] text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+                                >
+                                    <LogOut className="w-4 h-4" />
                                     Logout
                                 </button>
                             </div>
                             {user.role === "student" && (
-                                <Link href="/upload" className="btn-primary text-center">
+                                <Link
+                                    href="/upload"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="btn-primary text-center"
+                                >
+                                    <Plus className="w-4 h-4" />
                                     Upload Note
                                 </Link>
                             )}
                             {user.role === "admin" && (
-                                <Link href="/admin" className="btn-secondary text-center">
+                                <Link
+                                    href="/admin"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="btn-secondary text-center"
+                                >
+                                    <LayoutDashboard className="w-4 h-4" />
                                     Dashboard
                                 </Link>
                             )}
                         </>
                     ) : (
-                        <>
-                            <Link href="/login" className="btn-secondary text-center">
+                        <div className="grid grid-cols-2 gap-3">
+                            <Link
+                                href="/login"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="btn-secondary text-center"
+                            >
                                 Log In
                             </Link>
-                            <Link href="/register" className="btn-primary text-center">
+                            <Link
+                                href="/register"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="btn-primary text-center"
+                            >
                                 Sign Up
                             </Link>
-                        </>
+                        </div>
                     )}
-                </motion.div>
+                </div>
             )}
-        </motion.nav>
+        </nav>
     );
 }
