@@ -1,12 +1,12 @@
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 
 const uploadDir = "uploads";
 
-// create uploads folder if not exists
 if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir);
+    fs.mkdirSync(uploadDir, { recursive: true });
 }
 
 const storage = multer.diskStorage({
@@ -14,20 +14,19 @@ const storage = multer.diskStorage({
         cb(null, uploadDir);
     },
     filename: (req, file, cb) => {
-        const uniqueName =
-            Date.now() + "-" + Math.round(Math.random() * 1e9);
-        cb(
-            null,
-            uniqueName + path.extname(file.originalname)
-        );
+        const uniqueName = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}`;
+        cb(null, `${uniqueName}.pdf`);
     }
 });
 
 const fileFilter = (req, file, cb) => {
-    if (file.mimetype === "application/pdf") {
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    if (file.mimetype === "application/pdf" && ext === ".pdf") {
         cb(null, true);
     } else {
-        cb(new Error("Only PDF files are allowed"), false);
+        const err = new Error("Only PDF files are allowed");
+        err.statusCode = 400;
+        cb(err, false);
     }
 };
 

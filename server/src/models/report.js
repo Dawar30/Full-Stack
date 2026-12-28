@@ -21,7 +21,9 @@ const reportSchema = new mongoose.Schema(
         },
 
         message: {
-            type: String
+            type: String,
+            trim: true,
+            maxlength: 1000
         },
 
         status: {
@@ -32,5 +34,7 @@ const reportSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+reportSchema.index({ status: 1, createdAt: -1 });
 
 export default mongoose.model("Report", reportSchema);

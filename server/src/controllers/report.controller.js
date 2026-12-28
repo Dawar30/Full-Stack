@@ -1,9 +1,21 @@
+import mongoose from "mongoose";
 import Report from "../models/report.js";
 import Note from "../models/note.js";
 
-export const createReport = async (req, res) => {
+const VALID_REASONS = ["spam", "wrong-content", "copyright", "other"];
+
+export const createReport = async (req, res, next) => {
     try {
-        const { noteId, reason, message } = req.body;
+        const { noteId, reason } = req.body;
+        const message = typeof req.body.message === "string" ? req.body.message.trim() : "";
+
+        if (!noteId || !mongoose.Types.ObjectId.isValid(noteId)) {
+            return res.status(400).json({ message: "Valid noteId is required" });
+        }
+
+        if (!VALID_REASONS.includes(reason)) {
+            return res.status(400).json({ message: "Invalid report reason" });
+        }
 
         const note = await Note.findById(noteId);
         if (!note) {
@@ -22,11 +34,11 @@ export const createReport = async (req, res) => {
             report
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };
 
-export const getReports = async (req, res) => {
+export const getReports = async (req, res, next) => {
     try {
         const reports = await Report.find()
             .populate("note", "title fileUrl")
@@ -35,23 +47,28 @@ export const getReports = async (req, res) => {
 
         res.status(200).json(reports);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };
 
-export const resolveReport = async (req, res) => {
+export const resolveReport = async (req, res, next) => {
     try {
-        const report = await Report.findById(req.params.id);
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ message: "Invalid report ID" });
+        }
+
+        const report = await Report.findByIdAndUpdate(
+            req.params.id,
+            { status: "resolved" },
+            { new: true }
+        );
 
         if (!report) {
             return res.status(404).json({ message: "Report not found" });
         }
 
-        report.status = "resolved";
-        await report.save();
-
-        res.status(200).json({ message: "Report resolved" });
+        res.status(200).json({ message: "Report resolved", report });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };

@@ -20,4 +20,6 @@ const downloadSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+downloadSchema.index({ note: 1, createdAt: -1 });
+
 export default mongoose.model("Download", downloadSchema);

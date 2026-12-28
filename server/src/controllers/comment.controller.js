@@ -1,12 +1,22 @@
+import mongoose from "mongoose";
 import Comment from "../models/comment.js";
 import Note from "../models/note.js";
 
-export const createComment = async (req, res) => {
+export const createComment = async (req, res, next) => {
     try {
-        const { noteId, text } = req.body;
+        const { noteId } = req.body;
+        const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
+
+        if (!noteId || !mongoose.Types.ObjectId.isValid(noteId)) {
+            return res.status(400).json({ message: "Valid noteId is required" });
+        }
+
+        if (!text) {
+            return res.status(400).json({ message: "Comment text is required" });
+        }
 
         const note = await Note.findById(noteId);
-        if (!note) {
+        if (!note || note.status !== "approved") {
             return res.status(404).json({ message: "Note not found" });
         }
 
@@ -18,13 +28,16 @@ export const createComment = async (req, res) => {
 
         res.status(201).json(comment);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };
 
-export const getCommentsByNote = async (req, res) => {
+export const getCommentsByNote = async (req, res, next) => {
     try {
         const { noteId } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(noteId)) {
+            return res.status(400).json({ message: "Invalid note ID" });
+        }
 
         const comments = await Comment.find({ note: noteId })
             .populate("user", "name email")
@@ -32,28 +45,30 @@ export const getCommentsByNote = async (req, res) => {
 
         res.status(200).json(comments);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };
 
-export const deleteComment = async (req, res) => {
+export const deleteComment = async (req, res, next) => {
     try {
-        const comment = await Comment.findById(req.params.id);
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ message: "Invalid comment ID" });
+        }
 
+        const comment = await Comment.findById(req.params.id);
         if (!comment) {
             return res.status(404).json({ message: "Comment not found" });
         }
 
-        // Check if user is owner of the comment
-        // Assuming req.user.id is string or ObjectId. 
-        if (comment.user.toString() !== req.user.id) {
-            return res.status(401).json({ message: "Not authorized" });
+        const isOwner = comment.user.toString() === req.user.id;
+        const isAdmin = req.user.role === "admin";
+        if (!isOwner && !isAdmin) {
+            return res.status(403).json({ message: "Not authorized to delete this comment" });
         }
 
         await comment.deleteOne();
-
         res.status(200).json({ message: "Comment deleted" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        next(err);
     }
 };

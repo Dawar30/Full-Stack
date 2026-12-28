@@ -1,153 +1,240 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
-import { Search, LogOut, Plus, Menu, X, BookOpen, LayoutDashboard, ChevronDown, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+    Search,
+    LogOut,
+    Plus,
+    Menu,
+    Bell,
+    Sun,
+    Moon,
+    Monitor,
+    ChevronDown,
+    User,
+    Settings,
+    LayoutDashboard,
+    Bookmark,
+    FileText,
+} from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
+import { useTheme } from "@/components/ThemeProvider";
 
-export default function Navbar({ onSearch }) {
+const subscribeToStorage = (callback) => {
+    window.addEventListener("storage", callback);
+    return () => window.removeEventListener("storage", callback);
+};
+
+const getUserSnapshot = () => localStorage.getItem("user");
+const getServerSnapshot = () => null;
+
+export default function Navbar({ onSearch, onToggleSidebar, showSidebarToggle = false }) {
     const router = useRouter();
-    const pathname = usePathname();
-    const [user, setUser] = useState(null);
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [userMenuOpen, setUserMenuOpen] = useState(false);
-    const [searchQuery, setSearchQuery] = useState("");
-    const userMenuRef = useRef(null);
+    const { theme, resolvedTheme, setTheme } = useTheme();
+    const rawUser = useSyncExternalStore(subscribeToStorage, getUserSnapshot, getServerSnapshot);
 
-    useEffect(() => {
-        const storedUser = localStorage.getItem("user");
-        if (storedUser) {
-            try {
-                setUser(JSON.parse(storedUser));
-            } catch {
-                localStorage.removeItem("user");
-            }
+    let user = null;
+    if (rawUser) {
+        try {
+            user = JSON.parse(rawUser);
+        } catch {
+            user = null;
         }
+    }
 
-        const handleScroll = () => {
-            setIsScrolled(window.scrollY > 12);
-        };
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+    const [notifOpen, setNotifOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+
+    const userMenuRef = useRef(null);
+    const themeMenuRef = useRef(null);
+    const notifRef = useRef(null);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+            if (userMenuRef.current && !userMenuRef.current.contains(event.target)) setUserMenuOpen(false);
+            if (themeMenuRef.current && !themeMenuRef.current.contains(event.target)) setThemeMenuOpen(false);
+            if (notifRef.current && !notifRef.current.contains(event.target)) setNotifOpen(false);
+        };
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
                 setUserMenuOpen(false);
+                setThemeMenuOpen(false);
+                setNotifOpen(false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener("keydown", handleKeyDown);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
     }, []);
 
     const handleLogout = () => {
         localStorage.removeItem("token");
         localStorage.removeItem("user");
-        setUser(null);
+        window.dispatchEvent(new Event("storage"));
         setUserMenuOpen(false);
-        setMobileMenuOpen(false);
         router.push("/login");
     };
 
     const submitSearch = (query) => {
+        const trimmed = query.trim();
         if (onSearch) {
-            onSearch(query);
+            onSearch(trimmed);
         } else {
-            router.push(query.trim() ? `/?search=${encodeURIComponent(query.trim())}` : "/");
+            router.push(trimmed ? `/explore?search=${encodeURIComponent(trimmed)}` : "/explore");
         }
     };
 
-    const handleSearchKeyDown = (e) => {
-        if (e.key === "Enter") {
-            submitSearch(searchQuery);
-        }
-    };
-
-    const isActive = (path) => pathname === path;
+    const ThemeIcon = theme === "system" ? Monitor : resolvedTheme === "dark" ? Moon : Sun;
 
     return (
-        <nav
-            className={`fixed top-0 left-0 right-0 z-50 bg-background transition-all duration-200 ${
-                isScrolled
-                    ? "py-3 shadow-[0_6px_16px_#C5CCD6] border-b border-white/50"
-                    : "py-4 border-b border-border"
-            }`}
-        >
-            <div className="container max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3 lg:gap-4">
-                {/* Brand */}
-                <Link
-                    href="/"
-                    className="flex items-center gap-2.5 shrink-0 group"
-                >
-                    <span className="w-10 h-10 rounded-xl neu-surface-sm flex items-center justify-center text-accent group-hover:scale-[1.03] transition-transform">
-                        <BookOpen className="w-5 h-5" />
-                    </span>
-                    <span className="text-xl font-bold tracking-tight text-foreground">
-                        Note<span className="text-accent">Share</span>
-                    </span>
-                </Link>
+        <header className="sticky top-0 z-40 h-[68px] bg-surface/95 backdrop-blur-md border-b border-border transition-colors">
+            <div className="h-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+                {/* Left: Sidebar toggle (mobile/tablet) + Brand */}
+                <div className="flex items-center gap-2.5 shrink-0">
+                    {showSidebarToggle && (
+                        <button
+                            type="button"
+                            onClick={onToggleSidebar}
+                            aria-label="Toggle navigation sidebar"
+                            className="lg:hidden neu-icon-btn w-10 h-10 shrink-0"
+                        >
+                            <Menu className="w-5 h-5" aria-hidden="true" />
+                        </button>
+                    )}
+                    <BrandLogo href="/" size="md" />
+                </div>
 
-                {/* Desktop Search & Nav */}
-                <div className="hidden md:flex items-center gap-2.5 lg:gap-4 flex-1 justify-end min-w-0">
-                    {/* Inset Search Field */}
-                    <div className="relative w-44 lg:w-64 xl:w-72 shrink-0">
-                        <Search className="w-4 h-4 text-foreground-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                {/* Center: Global Search (md+) */}
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        submitSearch(searchQuery);
+                    }}
+                    className="hidden md:flex flex-1 max-w-md mx-2"
+                >
+                    <div className="relative w-full">
+                        <Search
+                            className="w-4 h-4 text-foreground-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                            aria-hidden="true"
+                        />
                         <input
-                            type="text"
-                            aria-label="Search notes"
-                            placeholder="Search notes..."
+                            type="search"
+                            aria-label="Global search notes"
+                            placeholder="Search notes, subjects, universities..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={handleSearchKeyDown}
-                            className="input-field !pl-10 !py-2 !rounded-xl text-sm"
+                            className="input-field !pl-10 !py-2 text-sm"
                         />
                     </div>
+                </form>
 
-                    {/* Nav Links */}
-                    <div className="flex items-center gap-2">
-                        <Link
-                            href="/"
-                            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
-                                isActive("/")
-                                    ? "neu-inset text-accent"
-                                    : "text-foreground-muted hover:text-foreground"
-                            }`}
+                {/* Right: Actions */}
+                <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                    {/* Quick Explore link on landing/desktop */}
+                    <Link
+                        href="/explore"
+                        className="hidden xl:inline-flex px-3 py-2 rounded-[10px] text-sm font-semibold text-foreground-muted hover:text-primary transition-colors"
+                    >
+                        Explore
+                    </Link>
+
+                    {/* Theme Switcher */}
+                    <div className="relative" ref={themeMenuRef}>
+                        <button
+                            type="button"
+                            onClick={() => setThemeMenuOpen((prev) => !prev)}
+                            aria-label="Change color theme"
+                            aria-expanded={themeMenuOpen}
+                            aria-haspopup="menu"
+                            className="neu-icon-btn w-10 h-10"
+                            title={`Theme: ${theme}`}
                         >
-                            Browse
-                        </Link>
+                            <ThemeIcon className="w-4 h-4" aria-hidden="true" />
+                        </button>
 
-                        {user?.role === "student" && (
-                            <Link
-                                href="/upload"
-                                className={`px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-all duration-200 ${
-                                    isActive("/upload")
-                                        ? "neu-inset text-accent"
-                                        : "neu-btn !py-2 !px-4 !text-sm"
-                                }`}
+                        {themeMenuOpen && (
+                            <div
+                                role="menu"
+                                aria-label="Theme options"
+                                className="neu-modal absolute right-0 mt-2 w-40 max-w-[calc(100vw-2rem)] p-1.5 z-50"
                             >
-                                <Plus className="w-4 h-4" />
-                                Upload
-                            </Link>
-                        )}
-
-                        {user?.role === "admin" && (
-                            <Link
-                                href="/admin"
-                                className={`px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-all duration-200 ${
-                                    isActive("/admin")
-                                        ? "neu-inset text-accent"
-                                        : "neu-btn !py-2 !px-4 !text-sm"
-                                }`}
-                            >
-                                <LayoutDashboard className="w-4 h-4" />
-                                Dashboard
-                            </Link>
+                                {[
+                                    { id: "light", label: "Light", icon: Sun },
+                                    { id: "dark", label: "Dark", icon: Moon },
+                                    { id: "system", label: "System", icon: Monitor },
+                                ].map((opt) => {
+                                    const Icon = opt.icon;
+                                    const active = theme === opt.id;
+                                    return (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            role="menuitemradio"
+                                            aria-checked={active}
+                                            onClick={() => {
+                                                setTheme(opt.id);
+                                                setThemeMenuOpen(false);
+                                            }}
+                                            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                                                active
+                                                    ? "bg-[var(--color-primary-soft)] text-primary font-semibold"
+                                                    : "text-foreground hover:bg-surface-subtle"
+                                            }`}
+                                        >
+                                            <Icon className="w-4 h-4" aria-hidden="true" />
+                                            <span>{opt.label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         )}
                     </div>
 
-                    {/* Auth / User Dropdown */}
+                    {/* Notifications */}
+                    <div className="relative" ref={notifRef}>
+                        <button
+                            type="button"
+                            onClick={() => setNotifOpen((prev) => !prev)}
+                            aria-label="Notifications"
+                            aria-expanded={notifOpen}
+                            className="neu-icon-btn w-10 h-10 relative"
+                        >
+                            <Bell className="w-4 h-4" aria-hidden="true" />
+                            <span className="w-2 h-2 rounded-full bg-primary absolute top-2 right-2" aria-hidden="true" />
+                        </button>
+
+                        {notifOpen && (
+                            <div className="neu-modal absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] p-3.5 z-50">
+                                <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-border">
+                                    <span className="text-sm font-bold text-foreground">Notifications</span>
+                                    <span className="badge badge-accent">Live</span>
+                                </div>
+                                <div className="space-y-2.5 text-xs text-foreground-muted">
+                                    <p className="p-2.5 rounded-lg bg-surface-subtle border border-border text-foreground">
+                                        Approved study notes are now searchable by subject, semester, and likes.
+                                    </p>
+                                    {user ? (
+                                        <p className="p-2.5 rounded-lg bg-surface-subtle border border-border">
+                                            Signed in as <span className="font-semibold text-foreground">{user.name}</span> ({user.role}).
+                                        </p>
+                                    ) : (
+                                        <p className="p-2.5 rounded-lg bg-surface-subtle border border-border">
+                                            Sign in to upload PDFs, like notes, and manage your saved library.
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* User Menu or Auth CTAs */}
                     {user ? (
                         <div className="relative" ref={userMenuRef}>
                             <button
@@ -155,181 +242,126 @@ export default function Navbar({ onSearch }) {
                                 onClick={() => setUserMenuOpen((prev) => !prev)}
                                 aria-expanded={userMenuOpen}
                                 aria-haspopup="menu"
-                                className="neu-btn !py-2 !px-3.5 !text-sm flex items-center gap-2"
+                                className="neu-btn !py-1.5 !px-3 !text-sm min-h-[40px]"
                             >
-                                <span className="w-6 h-6 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
-                                    <User className="w-3.5 h-3.5" />
+                                <span className="w-6 h-6 rounded-lg bg-[var(--color-primary-soft)] text-primary flex items-center justify-center shrink-0">
+                                    <User className="w-3.5 h-3.5" aria-hidden="true" />
                                 </span>
-                                <span className="max-w-[120px] truncate text-foreground">
+                                <span className="hidden sm:inline max-w-[110px] truncate text-foreground">
                                     {user.name}
                                 </span>
-                                <ChevronDown className={`w-4 h-4 text-foreground-muted transition-transform duration-200 ${userMenuOpen ? "rotate-180" : ""}`} />
+                                <ChevronDown
+                                    className={`w-4 h-4 text-foreground-muted transition-transform duration-180 ${
+                                        userMenuOpen ? "rotate-180" : ""
+                                    }`}
+                                    aria-hidden="true"
+                                />
                             </button>
 
                             {userMenuOpen && (
                                 <div
                                     role="menu"
-                                    className="neu-modal absolute right-0 mt-2.5 w-52 max-w-[calc(100vw-2rem)] p-2 z-50"
+                                    className="neu-modal absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] p-2 z-50"
                                 >
                                     <div className="px-3 py-2 border-b border-border mb-1.5">
                                         <p className="text-sm font-semibold text-foreground truncate">{user.name}</p>
                                         <p className="text-xs text-foreground-muted capitalize">{user.role} account</p>
                                     </div>
 
+                                    <Link
+                                        href="/dashboard"
+                                        onClick={() => setUserMenuOpen(false)}
+                                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-surface-subtle hover:text-primary transition-colors"
+                                        role="menuitem"
+                                    >
+                                        <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
+                                        Dashboard
+                                    </Link>
+                                    <Link
+                                        href="/my-notes"
+                                        onClick={() => setUserMenuOpen(false)}
+                                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-surface-subtle hover:text-primary transition-colors"
+                                        role="menuitem"
+                                    >
+                                        <FileText className="w-4 h-4" aria-hidden="true" />
+                                        My Notes
+                                    </Link>
+                                    <Link
+                                        href="/saved"
+                                        onClick={() => setUserMenuOpen(false)}
+                                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-surface-subtle hover:text-primary transition-colors"
+                                        role="menuitem"
+                                    >
+                                        <Bookmark className="w-4 h-4" aria-hidden="true" />
+                                        Saved Notes
+                                    </Link>
                                     {user.role === "student" && (
                                         <Link
                                             href="/upload"
                                             onClick={() => setUserMenuOpen(false)}
-                                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-foreground hover:text-accent hover:bg-white/40 transition-colors"
+                                            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-surface-subtle hover:text-primary transition-colors"
                                             role="menuitem"
                                         >
-                                            <Plus className="w-4 h-4" />
+                                            <Plus className="w-4 h-4" aria-hidden="true" />
                                             Upload Note
                                         </Link>
                                     )}
-
                                     {user.role === "admin" && (
                                         <Link
                                             href="/admin"
                                             onClick={() => setUserMenuOpen(false)}
-                                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-foreground hover:text-accent hover:bg-white/40 transition-colors"
+                                            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-surface-subtle hover:text-primary transition-colors"
                                             role="menuitem"
                                         >
-                                            <LayoutDashboard className="w-4 h-4" />
-                                            Admin Dashboard
+                                            <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
+                                            Admin Console
                                         </Link>
                                     )}
-
-                                    <button
-                                        type="button"
-                                        onClick={handleLogout}
-                                        className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors text-left mt-0.5 cursor-pointer"
+                                    <Link
+                                        href="/profile"
+                                        onClick={() => setUserMenuOpen(false)}
+                                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-surface-subtle hover:text-primary transition-colors"
                                         role="menuitem"
                                     >
-                                        <LogOut className="w-4 h-4" />
-                                        Sign Out
-                                    </button>
+                                        <User className="w-4 h-4" aria-hidden="true" />
+                                        Profile
+                                    </Link>
+                                    <Link
+                                        href="/settings"
+                                        onClick={() => setUserMenuOpen(false)}
+                                        className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-surface-subtle hover:text-primary transition-colors"
+                                        role="menuitem"
+                                    >
+                                        <Settings className="w-4 h-4" aria-hidden="true" />
+                                        Settings
+                                    </Link>
+
+                                    <div className="border-t border-border mt-1.5 pt-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={handleLogout}
+                                            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[var(--color-error)] hover:bg-[var(--color-error-soft)] transition-colors text-left cursor-pointer"
+                                            role="menuitem"
+                                        >
+                                            <LogOut className="w-4 h-4" aria-hidden="true" />
+                                            Sign Out
+                                        </button>
+                                    </div>
                                 </div>
                             )}
                         </div>
                     ) : (
-                        <div className="flex items-center gap-3">
-                            <Link
-                                href="/login"
-                                className={`neu-btn !py-2 !px-4 !text-sm ${isActive("/login") ? "neu-btn-active" : ""}`}
-                            >
+                        <div className="flex items-center gap-2">
+                            <Link href="/login" className="neu-btn !py-2 !px-3.5 !text-sm min-h-[40px]">
                                 Log In
                             </Link>
-                            <Link
-                                href="/register"
-                                className="btn-primary !py-2 !px-5 !text-sm"
-                            >
+                            <Link href="/register" className="btn-primary !py-2 !px-4 !text-sm min-h-[40px] hidden sm:inline-flex">
                                 Sign Up
                             </Link>
                         </div>
                     )}
                 </div>
-
-                {/* Mobile Toggle */}
-                <button
-                    type="button"
-                    aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-                    aria-expanded={mobileMenuOpen}
-                    className="md:hidden neu-icon-btn w-11 h-11 shrink-0"
-                    onClick={() => setMobileMenuOpen((prev) => !prev)}
-                >
-                    {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-                </button>
             </div>
-
-            {/* Mobile Menu */}
-            {mobileMenuOpen && (
-                <div className="md:hidden absolute top-full left-0 right-0 bg-background border-t border-border shadow-[0_12px_24px_#C5CCD6] p-4 sm:p-5 flex flex-col gap-3.5 max-h-[calc(100dvh-72px)] overflow-y-auto">
-                    <div className="relative">
-                        <Search className="w-4 h-4 text-foreground-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                            type="text"
-                            aria-label="Search notes"
-                            placeholder="Search notes..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                    submitSearch(searchQuery);
-                                    setMobileMenuOpen(false);
-                                }
-                            }}
-                            className="input-field !pl-10 !py-2.5 text-sm"
-                        />
-                    </div>
-
-                    <Link
-                        href="/"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={`px-4 py-2.5 rounded-xl text-sm font-semibold ${
-                            isActive("/") ? "neu-inset text-accent" : "neu-btn justify-start"
-                        }`}
-                    >
-                        Browse Notes
-                    </Link>
-
-                    {user ? (
-                        <>
-                            <div className="flex items-center justify-between px-4 py-3 neu-inset rounded-xl">
-                                <div>
-                                    <p className="text-sm font-semibold text-foreground">{user.name}</p>
-                                    <p className="text-xs text-foreground-muted capitalize">{user.role}</p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={handleLogout}
-                                    className="text-[var(--status-danger)] text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
-                                >
-                                    <LogOut className="w-4 h-4" />
-                                    Logout
-                                </button>
-                            </div>
-                            {user.role === "student" && (
-                                <Link
-                                    href="/upload"
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="btn-primary text-center"
-                                >
-                                    <Plus className="w-4 h-4" />
-                                    Upload Note
-                                </Link>
-                            )}
-                            {user.role === "admin" && (
-                                <Link
-                                    href="/admin"
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="btn-secondary text-center"
-                                >
-                                    <LayoutDashboard className="w-4 h-4" />
-                                    Dashboard
-                                </Link>
-                            )}
-                        </>
-                    ) : (
-                        <div className="grid grid-cols-2 gap-3">
-                            <Link
-                                href="/login"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="btn-secondary text-center"
-                            >
-                                Log In
-                            </Link>
-                            <Link
-                                href="/register"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="btn-primary text-center"
-                            >
-                                Sign Up
-                            </Link>
-                        </div>
-                    )}
-                </div>
-            )}
-        </nav>
+        </header>
     );
 }

@@ -2,13 +2,28 @@ import bcrypt from "bcryptjs";
 import User from "../models/user.js";
 import { generateToken } from "../utils/token.js";
 
-export const register = async (req, res) => {
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const register = async (req, res, next) => {
     try {
-        const { name, email, password } = req.body;
-        const { admin } = req.query; // Check for admin query parameter
+        const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+        const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+        const password = typeof req.body.password === "string" ? req.body.password : "";
 
         if (!name || !email || !password) {
             return res.status(400).json({ message: "All fields are required" });
+        }
+
+        if (name.length < 2 || name.length > 100) {
+            return res.status(400).json({ message: "Name must be between 2 and 100 characters" });
+        }
+
+        if (!EMAIL_REGEX.test(email)) {
+            return res.status(400).json({ message: "Please provide a valid email address" });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({ message: "Password must be at least 6 characters" });
         }
 
         const userExists = await User.findOne({ email });
@@ -19,14 +34,12 @@ export const register = async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        // Set role based on query parameter
-        const role = admin === "true" ? "admin" : "student";
-
+        // Always assign student role on public registration
         const user = await User.create({
             name,
             email,
             password: hashedPassword,
-            role
+            role: "student"
         });
 
         const token = generateToken({
@@ -44,14 +57,14 @@ export const register = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: "Registration failed" });
-        console.log(error)
+        next(error);
     }
 };
 
-export const login = async (req, res) => {
+export const login = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+        const password = typeof req.body.password === "string" ? req.body.password : "";
 
         if (!email || !password) {
             return res.status(400).json({ message: "All fields are required" });
@@ -82,7 +95,6 @@ export const login = async (req, res) => {
             }
         });
     } catch (error) {
-        res.status(500).json({ message: "Login failed" });
+        next(error);
     }
 };
-

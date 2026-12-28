@@ -1,132 +1,85 @@
 "use client";
 
 import Link from "next/link";
-import { Github, Twitter, Linkedin, Mail, BookOpen } from "lucide-react";
+import { Upload, LogIn, UserPlus, Search, Compass } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function Footer() {
     const currentYear = new Date().getFullYear();
 
     return (
-        <footer className="bg-background border-t border-border mt-16">
-            <div className="container max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        <footer className="bg-surface border-t border-border mt-auto transition-colors">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 sm:py-12">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-                    {/* Brand Section */}
                     <div>
-                        <div className="flex items-center gap-2.5 mb-4">
-                            <span className="w-9 h-9 rounded-xl neu-surface-sm flex items-center justify-center text-accent">
-                                <BookOpen className="w-4 h-4" />
-                            </span>
-                            <h3 className="text-xl font-bold text-foreground">
-                                Note<span className="text-accent">Share</span>
-                            </h3>
+                        <div className="mb-3.5">
+                            <BrandLogo href="/" size="sm" />
                         </div>
-                        <p className="text-sm text-foreground-muted leading-relaxed mb-5">
-                            Share knowledge and ace your exams. A calm, collaborative space for students to exchange verified study notes.
+                        <p className="text-sm text-foreground-muted leading-relaxed">
+                            A student-first academic platform for discovering, organizing, and sharing verified study notes.
                         </p>
-                        <div className="flex gap-3">
-                            <a href="#" aria-label="GitHub" className="neu-icon-btn w-10 h-10">
-                                <Github className="w-4 h-4" />
-                            </a>
-                            <a href="#" aria-label="Twitter" className="neu-icon-btn w-10 h-10">
-                                <Twitter className="w-4 h-4" />
-                            </a>
-                            <a href="#" aria-label="LinkedIn" className="neu-icon-btn w-10 h-10">
-                                <Linkedin className="w-4 h-4" />
-                            </a>
-                            <a href="#" aria-label="Email" className="neu-icon-btn w-10 h-10">
-                                <Mail className="w-4 h-4" />
-                            </a>
-                        </div>
                     </div>
 
-                    {/* Company */}
                     <div>
-                        <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Company</h4>
+                        <h4 className="font-semibold text-foreground mb-3.5 text-xs uppercase tracking-wider">Platform</h4>
                         <ul className="space-y-2.5 text-sm text-foreground-muted">
                             <li>
-                                <Link href="/about" className="hover:text-accent transition-colors">
-                                    About Us
+                                <Link href="/explore" className="hover:text-primary transition-colors inline-flex items-center gap-1.5">
+                                    <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Explore Notes
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/mission" className="hover:text-accent transition-colors">
-                                    Our Mission
+                                <Link href="/dashboard" className="hover:text-primary transition-colors inline-flex items-center gap-1.5">
+                                    <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Student Dashboard
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/careers" className="hover:text-accent transition-colors">
-                                    Careers
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/contact" className="hover:text-accent transition-colors">
-                                    Contact
+                                <Link href="/upload" className="hover:text-primary transition-colors inline-flex items-center gap-1.5">
+                                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Upload Notes
                                 </Link>
                             </li>
                         </ul>
                     </div>
 
-                    {/* Resources */}
                     <div>
-                        <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Resources</h4>
+                        <h4 className="font-semibold text-foreground mb-3.5 text-xs uppercase tracking-wider">Account</h4>
                         <ul className="space-y-2.5 text-sm text-foreground-muted">
                             <li>
-                                <Link href="/help" className="hover:text-accent transition-colors">
-                                    Help Center
+                                <Link href="/login" className="hover:text-primary transition-colors inline-flex items-center gap-1.5">
+                                    <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Sign In
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/guidelines" className="hover:text-accent transition-colors">
-                                    Upload Guidelines
+                                <Link href="/register" className="hover:text-primary transition-colors inline-flex items-center gap-1.5">
+                                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Create Account
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/blog" className="hover:text-accent transition-colors">
-                                    Blog
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/faq" className="hover:text-accent transition-colors">
-                                    FAQ
+                                <Link href="/settings" className="hover:text-primary transition-colors">
+                                    Theme & Settings
                                 </Link>
                             </li>
                         </ul>
                     </div>
 
-                    {/* Legal */}
                     <div>
-                        <h4 className="font-semibold text-foreground mb-4 text-sm uppercase tracking-wider">Legal</h4>
-                        <ul className="space-y-2.5 text-sm text-foreground-muted">
-                            <li>
-                                <Link href="/privacy" className="hover:text-accent transition-colors">
-                                    Privacy Policy
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/terms" className="hover:text-accent transition-colors">
-                                    Terms of Service
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/cookies" className="hover:text-accent transition-colors">
-                                    Cookie Policy
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/copyright" className="hover:text-accent transition-colors">
-                                    Copyright
-                                </Link>
-                            </li>
-                        </ul>
+                        <h4 className="font-semibold text-foreground mb-3.5 text-xs uppercase tracking-wider">Quality Standards</h4>
+                        <p className="text-sm text-foreground-muted leading-relaxed">
+                            PDF uploads only (max 10MB). Every submission is reviewed by moderators before appearing in Explore.
+                        </p>
                     </div>
                 </div>
 
-                {/* Bottom Bar */}
-                <div className="border-t border-border mt-10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3">
-                    <p className="text-sm text-foreground-muted">
+                <div className="border-t border-border mt-8 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <p className="text-xs sm:text-sm text-foreground-muted">
                         © {currentYear} NoteShare. All rights reserved.
                     </p>
-                    <p className="text-sm text-foreground-muted">
+                    <p className="text-xs sm:text-sm text-foreground-muted">
                         Built for students, by students.
                     </p>
                 </div>

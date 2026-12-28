@@ -1,9 +1,9 @@
 import express from "express";
 import { downloadNote } from "../controllers/download.controller.js";
-// Optional: import { optionalAuth } from "../middleware/auth.js"; // If we want to track users
+import { optionalAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/:id", downloadNote);
+router.get("/:id", optionalAuth, downloadNote);
 
 export default router;
