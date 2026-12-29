@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useCallback, useSyncExternalStore } from "react";
 
 const ThemeContext = createContext({
     theme: "system",
@@ -9,26 +9,38 @@ const ThemeContext = createContext({
 });
 
 const STORAGE_KEY = "noteshare-theme";
+const THEME_EVENT = "noteshare-theme-change";
 
-function getSystemTheme() {
-    if (typeof window === "undefined") return "light";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+const subscribeTheme = (cb) => {
+    window.addEventListener("storage", cb);
+    window.addEventListener(THEME_EVENT, cb);
+    return () => {
+        window.removeEventListener("storage", cb);
+        window.removeEventListener(THEME_EVENT, cb);
+    };
+};
+
+const getThemeSnapshot = () => localStorage.getItem(STORAGE_KEY) || "system";
+const getThemeServerSnapshot = () => "system";
+
+const subscribeSystemTheme = (cb) => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", cb);
+    return () => media.removeEventListener("change", cb);
+};
+
+const getSystemThemeSnapshot = () =>
+    window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+
+const getSystemThemeServerSnapshot = () => "light";
 
 export function ThemeProvider({ children }) {
-    const [theme, setThemeState] = useState(() => {
-        if (typeof window === "undefined") return "system";
-        return localStorage.getItem(STORAGE_KEY) || "system";
-    });
-    const [systemTheme, setSystemTheme] = useState("light");
-
-    useEffect(() => {
-        const media = window.matchMedia("(prefers-color-scheme: dark)");
-        const updateSystem = () => setSystemTheme(media.matches ? "dark" : "light");
-        updateSystem();
-        media.addEventListener("change", updateSystem);
-        return () => media.removeEventListener("change", updateSystem);
-    }, []);
+    const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getThemeServerSnapshot);
+    const systemTheme = useSyncExternalStore(
+        subscribeSystemTheme,
+        getSystemThemeSnapshot,
+        getSystemThemeServerSnapshot
+    );
 
     const resolvedTheme = theme === "system" ? systemTheme : theme;
 
@@ -37,8 +49,8 @@ export function ThemeProvider({ children }) {
     }, [resolvedTheme]);
 
     const setTheme = useCallback((nextTheme) => {
-        setThemeState(nextTheme);
         localStorage.setItem(STORAGE_KEY, nextTheme);
+        window.dispatchEvent(new Event(THEME_EVENT));
     }, []);
 
     return (
